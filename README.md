@@ -1,91 +1,90 @@
-# 🦉 OMac
+<h1 align="center">🦉 OMac</h1>
+
+<p align="center"><b>MAC Address Management Suite</b> — <i>Spectre</i><br/>
+inspect · validate · spoof · randomise · vendor-lock · ghost · rotate · restore · profiles · history</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-ONetwork-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Source_by_2027-red?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-ONet-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OMac** — Professional MAC Address Management Suite
+<p align="center"><a href="https://owlsec.org"><b>owlsec.org</b></a></p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
-
----
+> ⚠️ **AUTHORISED USE ONLY.** Change MAC addresses only on interfaces you own or
+> are permitted to manage. Spoofing a MAC on a network you do not control may
+> violate policy or law. Changing a MAC requires root.
 
 ## 📌 Overview
 
-OMac is a MAC address management suite for Debian-based Linux. It spoofs, restores, rotates, and analyzes MAC addresses, with ghost/burn modes, history, profiles, NetworkManager integration, live monitor, and export. CLI flags cover interface selection, vendor/OUI presets, and dry-run/permanent options.
+> 🔓 Fully open source (GNU GPL-3.0) · pure Python standard library · no runtime dependencies.
 
----
+OMac inspects, validates, spoofs, randomises, rotates and restores
+network-interface **MAC addresses** on Linux. A stdlib **network engine** reads
+interfaces via `ip` / `ifconfig`, resolves vendors against a built-in **OUI
+database**, and the **changer** applies random, vendor-locked, custom or
+**ghost** MACs with automatic **rollback**, saved **profiles** and a change
+**history**. It ships both an interactive menu TUI and a full non-interactive
+CLI, with dry-run, permanent-vs-session modes and a MAC **analyzer**.
+
+## 💭 Why I built this
+
+Changing a MAC is a one-liner until it isn't — the interface has to come down,
+the address has to be valid and locally-administered, the driver has to accept
+it, and you want the real one back when you're done. I wanted a single tool that
+knows the OUI space, generates believable vendor-locked addresses, keeps a
+history so a restore is always one step away, and does all of it through either
+a menu or scriptable flags — on the standard library alone.
 
 ## ✨ Features
 
-- Spoof a MAC on a target interface (`--mac` or random) with optional real OUI / vendor preset
-- Restore, rotate, ghost, and burn modes for temporary or aggressive MAC changes
-- Analyze a MAC string; scan and live-monitor interface traffic/state
-- History tracking and export to JSON or CSV; profile save/load actions
-- NetworkManager-aware permanent change option and dry-run / force / no-confirm controls
-- Interval and timer knobs for rotate/monitor workflows
+- **Inspect** — list interfaces, current vs permanent MAC, vendor lookup, interface analysis
+- **Spoof** — random, vendor-locked, custom or ghost MACs; session or permanent
+- **Rotate** — periodic re-randomisation; **burn** through a sequence; **restore** the original
+- **Safety** — validation, locally-administered bit handling, automatic rollback on failure
+- **Profiles & history** — save/reuse MAC profiles, full change log, export
+- Interactive menu TUI and a full non-interactive CLI (`--no-color`, `--dry-run`, `--verbose`)
 
----
+## 📥 Install
 
-## ⚙️ Requirements
-
-- **Linux**
-- **No Python installation needed** — runs as a standalone executable
-
----
+```bash
+git clone https://github.com/owlsecx/OMac.git
+cd OMac
+pip install .          # installs the `OMac` command
+# or: python3 -m omac
+```
 
 ## 🚀 Usage
 
 ```bash
-./OMac -i eth0 -m random -r
-./OMac --restore eth0
-./OMac --analyze aa:bb:cc:dd:ee:ff --export json
-./OMac --help
+sudo OMac                                  # interactive menu
+sudo OMac --list                           # list interfaces + MACs (read-only)
+sudo OMac --check                          # current vs permanent MAC
+sudo OMac --interface wlan0 --mac random   # random MAC on wlan0
+sudo OMac --interface wlan0 --mac 00:11:22:33:44:55
+sudo OMac --interface wlan0 --ghost        # vendor-locked believable MAC
+sudo OMac --interface wlan0 --rotate 60    # re-randomise every 60s
+sudo OMac --interface wlan0 --restore      # restore the original MAC
+OMac --analyze | --scan | --history | --version
 ```
 
----
+Changing a MAC needs root; `--list`, `--check`, `--analyze` and `--scan` are read-only.
+
+## 🗂️ Project layout
+
+A Python package (`omac/`): `colours`, `constants`, `oui`, `logging_setup`,
+`ui_primitives`, `sysrun`, `banner`, `config`, `vendors`, `iface_info`,
+`network_engine`, `analyzer`, `changer`, `interactive`, `cli` and
+`entry_point`.
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
-
-🔗 [owlsec.org](https://owlsec.org)
-
----
+275+ original security and privacy tools — [owlsec.org](https://owlsec.org).
 
 ## ©️ License
 
-© 2026 Owlsec LLC. All rights reserved — source will be published by 1 January 2027.
-
-*Tools are distributed as pre-built executables until their source is published, by 1 January 2027 at the latest.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is a pre-built executable until its source is published. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, bundled CPython version, and every bundled library with its exact
-  version and license. Feed it to Grype, Trivy or Dependency-Track to audit
-  our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-**No telemetry, no analytics, no licence check-in.** This tool does not phone
-home. Verify that claim yourself:
-
-```bash
-sudo strace -f -e trace=network ./OMac --help   # watch every network call
-firejail --net=none ./OMac --help               # deny the network entirely
-```
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU GPL-3.0](LICENSE).

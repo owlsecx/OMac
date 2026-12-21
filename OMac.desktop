@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OMac
+GenericName=MAC Address Manager
+Comment=MAC address spoofing and network interface anonymity utility
+Exec=x-terminal-emulator -e bash -c "sudo /usr/bin/OMac; echo; read -n1 -r -p 'Press any key to close...'"
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=ONet;
+StartupNotify=true
