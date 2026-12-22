@@ -8,7 +8,7 @@ version = "1.0"
 description = "MAC Address Management Suite — inspect, validate, spoof, randomise, rotate and restore network-interface MAC addresses on Linux; a stdlib network engine reads interfaces via ip/ifconfig, resolves vendors against a built-in OUI database, and the changer applies random/vendor-locked/custom/ghost MACs with rollback, profiles and history, via an interactive menu TUI or a full non-interactive CLI"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ["mac-address", "spoofing", "anonymity", "network", "interface", "oui", "privacy", "linux", "owlsec"]
 classifiers = [
