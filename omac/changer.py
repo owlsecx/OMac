@@ -42,7 +42,7 @@ class MACChanger:
 
     # ── high-level change ─────────────────────────────────────────────────────
     def _lan_collision(self, iface: str, mac: str) -> Optional[str]:
-        """Return IP if MAC already present on LAN ARP/neighbours (v1.0)."""
+        """Return IP if MAC already present on LAN ARP/neighbours (v1.1)."""
         mac = mac.lower()
         try:
             for ln in Path("/proc/net/arp").read_text().splitlines()[1:]:
@@ -61,7 +61,7 @@ class MACChanger:
         return None
 
     def hardware_permanent(self, iface: str) -> Optional[str]:
-        """Read permanent (burned-in) MAC via ethtool -P (v1.0)."""
+        """Read permanent (burned-in) MAC via ethtool -P (v1.1)."""
         if not validate_iface(iface):
             return None
         if _cmd_exists("ethtool"):
@@ -69,9 +69,16 @@ class MACChanger:
             m = re.search(r"([0-9a-fA-F:]{17})", r.stdout or "")
             if m:
                 return m.group(1).lower()
-        # sysfs fallback
+        # without ethtool: the kernel names the built-in address if another is
+        # set, and says of the current one where it comes from (0 = built in)
+        m = re.search(r"permaddr\s+([0-9a-fA-F:]{17})", _run(["ip", "-d", "link", "show", "dev", iface]).stdout or "")
+        if m:
+            return m.group(1).lower()
         try:
-            addr = Path(f"/sys/class/net/{iface}/address").read_text().strip().lower()
+            base = Path(f"/sys/class/net/{iface}")
+            if (base / "addr_assign_type").read_text().strip() != "0":
+                return None
+            addr = (base / "address").read_text().strip().lower()
             return addr if validate_mac(addr) else None
         except OSError:
             return None
@@ -144,7 +151,7 @@ class MACChanger:
         if not validate_iface(iface):
             alert(f"Invalid interface: {iface}", "HIGH"); return False
         original = self.cfg.get_original(iface)
-        # Prefer permanent hardware MAC via ethtool -P (v1.0)
+        # Prefer permanent hardware MAC via ethtool -P (v1.1)
         if not original:
             original = self.hardware_permanent(iface)
         if not original:
@@ -299,7 +306,7 @@ class MACChanger:
             self.restore(iface)
 
     # ── BURN ──────────────────────────────────────────────────────────────────
-    def burn(self, iface: str, timer: int = 300, vendor: str = None) -> None:
+    def burn(self, iface: str, timer: int = 300, vendor: str = None) -> bool:
         print_header(f"Burn Mode  —  {iface}", "Spoof then auto-restore after timer")
         current = self.net.get_mac(iface)
         new_mac = NetworkEngine.generate_mac(vendor=vendor, real_oui=True)
@@ -315,14 +322,14 @@ class MACChanger:
         print()
 
         if not self.no_confirm and not confirm("Start burn timer?"):
-            print(color("\n  [✘] Aborted.", C.RED)); return
+            print(color("\n  [✘] Aborted.", C.RED)); return False
 
         self.cfg.save_original(iface, current or "")
         print()
         print(color("  [*] Applying burn MAC ...", C.CYAN))
         ok, final = self.net.change_mac(iface, new_mac, force=self.force)
         if not ok:
-            alert("MAC change failed — burn aborted.", "HIGH"); return
+            alert("MAC change failed — burn aborted.", "HIGH"); return False
 
         self.cfg.log(iface, current or "", final, action="burn")
         print()
@@ -350,9 +357,10 @@ class MACChanger:
             print(color("  [*] Interrupted — restoring original MAC now ...", C.CYAN))
         else:
             print(color("  [*] Timer expired — restoring original MAC ...", C.CYAN))
-        self.restore(iface)
+        return self.restore(iface)
 
     # ── MONITOR ───────────────────────────────────────────────────────────────
+
     def monitor(self, iface: str, interval: int = 3) -> None:
         print_header(f"Live MAC Monitor  —  {iface}", "Alert on unexpected MAC changes")
         last_mac = self.net.get_mac(iface)
@@ -428,12 +436,14 @@ class MACChanger:
 
     # ── PROFILE OPERATIONS ────────────────────────────────────────────────────
     def profile_save(self, name: str, iface: str, vendor: str = None,
-                     notes: str = "") -> None:
+                     notes: str = "") -> bool:
         mac = self.net.get_mac(iface)
         if not mac:
-            alert(f"Cannot read MAC from '{iface}'.", "HIGH"); return
+            alert(f"Cannot read MAC from '{iface}'.", "HIGH"); return False
         self.cfg.save_profile(name, iface, mac, vendor=vendor, notes=notes)
         success(f"Profile '{name}' saved  ({iface} → {mac})")
+        return True
+
 
     def profile_load(self, name: str) -> bool:
         p = self.cfg.get_profile(name)
@@ -472,13 +482,13 @@ class MACChanger:
         print()
 
     # ── LAN SCAN ──────────────────────────────────────────────────────────────
-    def scan(self, iface: str) -> None:
+    def scan(self, iface: str) -> bool:
         print_header(f"LAN Scan  —  {iface}", "Discovering hosts and MACs")
         print(color("  [*] Scanning local network ...", C.CYAN))
         results = self.net.scan_lan(iface)
         if not results:
             alert("No hosts discovered. Try installing arp-scan or nmap.", "MED")
-            return
+            return False
         section(f"{len(results)} host(s) found")
         print(color(f"    {'IP Address':<20} {'MAC Address':<19} {'Vendor'}", C.DIM))
         print(color("  " + "─" * 60, C.DIM))
@@ -493,8 +503,10 @@ class MACChanger:
                 f"{color(h['vendor'], C.YELLOW)}{flag}"
             )
         print()
+        return True
 
     # ── INTERFACE LIST ────────────────────────────────────────────────────────
+
     def list_interfaces(self) -> None:
         print_header("Network Interfaces", "All detected adapters")
         interfaces = self.net.get_interfaces()

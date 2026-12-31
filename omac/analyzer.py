@@ -9,12 +9,12 @@ from .ui_primitives import alert, print_header, section
 
 class MACAnalyzer:
     @staticmethod
-    def analyze(mac: str) -> None:
+    def analyze(mac: str) -> bool:
         print_header(f"MAC Analysis  —  {mac.upper()}", "Deep decode & stealth score")
 
         if not re.match(r"^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$", mac, re.I):
             alert(f"Invalid MAC address format: {mac}", "HIGH")
-            return
+            return False
 
         mac    = mac.lower()
         parts  = mac.split(":")
@@ -98,6 +98,7 @@ class MACAnalyzer:
                 print(color("  │  • Multicast bit (LSB) is set — clear it for normal traffic", C.WHITE))
             print(color("  │  • Run:  sudo omac -i <iface> -m random", C.DIM))
         print()
+        return True
 
 
 # ───────────────────────────────────────────────────────────────────────────────

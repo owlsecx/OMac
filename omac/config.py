@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from .__init__ import __website__
+from .__init__ import __author__
+from .__init__ import __version__
+from .htmlkit import html_chip, html_page, html_search, html_table, html_tiles
+import io
 import csv
 import json
 import os
@@ -111,23 +116,36 @@ class Config:
         return False
 
     # ── export ─────────────────────────────────────────────────────────────────
-    def export_json(self, iface: str = None) -> Path:
+    def export(self, kind: str, iface: str = None) -> Path:
+        """Write the history as json, csv or html; returns the path."""
         data = self.get_history(iface)
-        fname = self.root_dir / "exports" / f"omac_history_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        with open(fname, "w") as f:
-            json.dump(data, f, indent=2)
-        return fname
+        path = self.root_dir / "exports" / f"omac_history_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{kind}"
+        if kind == "json":
+            text = json.dumps(data, indent=2)
+        elif kind == "html":
+            text = self._page(data, iface)
+        else:
+            buf = io.StringIO()
+            w = csv.DictWriter(buf, fieldnames=["id", "timestamp", "interface", "action", "old_mac", "new_mac", "vendor"],
+                               extrasaction="ignore", lineterminator="\n")
+            w.writeheader()
+            w.writerows(data)
+            text = buf.getvalue()
+        path.write_text(text, encoding="utf-8")
+        return path
 
-    def export_csv(self, iface: str = None) -> Path:
-        data = self.get_history(iface)
-        fname = self.root_dir / "exports" / f"omac_history_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        if data:
-            with open(fname, "w", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=data[0].keys())
-                w.writeheader()
-                w.writerows(data)
-        return fname
-
+    @staticmethod
+    def _page(data: list, iface: str = None) -> str:
+        level = {"monitor_alert": "high", "restore": "low"}
+        body = html_tiles([("Changes", len(data), ""), ("Interfaces", len({e.get("interface") for e in data}), ""),
+                           ("Alerts", sum(e.get("action") == "monitor_alert" for e in data), "changed from outside")])
+        body += "<h2>History</h2>" + html_search("Filter by address, interface…") + html_table(
+            ["Time", "Interface", "Action", "Old MAC", "New MAC", "Vendor"],
+            [[e.get("timestamp", ""), e.get("interface", ""),
+              (html_chip(e.get("action", ""), level.get(e.get("action"), "info")), "n"),
+              e.get("old_mac", ""), e.get("new_mac", ""), e.get("vendor", "")] for e in reversed(data)], True)
+        return html_page("OMac", __version__, f"{__author__} · {__website__}", "MAC change history",
+                         [("Interface", iface or "all"), ("Generated", iso_stamp())], body)
 
 # ───────────────────────────────────────────────────────────────────────────────
 # NETWORK INTERFACE ENGINE

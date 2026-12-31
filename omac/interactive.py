@@ -145,8 +145,9 @@ def mod_history(changer: MACChanger) -> None:
     print(color("  [3]", C.GREEN) + color("  Export to JSON", C.WHITE))
     print(color("  [4]", C.GREEN) + color("  Export to CSV", C.WHITE))
     print(color("  [5]", C.RED)   + color("  Clear all history", C.WHITE))
+    print(color("  [6]", C.GREEN) + color("  Export as page (HTML)", C.WHITE))
     print()
-    c = input(color("  [»] Choice [1-5]: ", C.CYAN)).strip()
+    c = input(color("  [»] Choice [1-6]: ", C.CYAN)).strip()
     if c == "1":
         changer.show_history()
     elif c == "2":
@@ -154,10 +155,13 @@ def mod_history(changer: MACChanger) -> None:
         if iface:
             changer.show_history(iface=iface)
     elif c == "3":
-        path = changer.cfg.export_json()
+        path = changer.cfg.export("json")
         success(f"Exported to: {path}")
     elif c == "4":
-        path = changer.cfg.export_csv()
+        path = changer.cfg.export("csv")
+        success(f"Exported to: {path}")
+    elif c == "6":
+        path = changer.cfg.export("html")
         success(f"Exported to: {path}")
     elif c == "5":
         if confirm("Delete ALL history permanently?"):

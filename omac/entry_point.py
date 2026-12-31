@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .colours import set_no_color
+from .interrupt import single_interrupt
 import sys
 
 from .cli import build_parser, run_cli
@@ -8,6 +10,7 @@ from .interactive import main_menu
 from .ui_primitives import alert
 
 def main() -> None:
+    single_interrupt()
     parser = build_parser()
     args   = parser.parse_args()
 
@@ -19,18 +22,17 @@ def main() -> None:
         args.version, args.help, getattr(args, "dry_run", False),
         getattr(args, "permanent", None) is not None,
     ])
+    if args.no_color or not sys.stdout.isatty():
+        set_no_color(True)
     if not has_any:
         try:
             main_menu()
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             print(color("\n\n  [!] Interrupted. Exiting ...\n", C.YELLOW))
-            sys.exit(0)
-        except EOFError:
-            print(color("\n\n  [✔] Goodbye!  —  owlsec.org\n", C.GREEN + C.BOLD))
             sys.exit(0)
     else:
         try:
-            run_cli(args)
+            sys.exit(run_cli(args))
         except KeyboardInterrupt:
             print(color("\n\n  [!] Interrupted. Exiting ...\n", C.YELLOW))
             sys.exit(0)

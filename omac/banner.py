@@ -42,7 +42,7 @@ def show_help() -> None:
     W = 70
     print()
     print(color("╔" + "═" * W + "╗", C.CYAN))
-    title = "OMac v1.0 — Complete Reference"
+    title = f"OMac v{__version__} — Complete Reference"
     pad = W - len(title) - 2
     print(color("║", C.CYAN) + color(f"  {title}" + " " * pad, C.BOLD + C.WHITE) + color("║", C.CYAN))
     print(color("╠" + "═" * W + "╣", C.CYAN))
@@ -72,10 +72,9 @@ def show_help() -> None:
 
     _head("POWER MODES")
     _row("--ghost   <iface>   MAC spoof + ARP flush + DNS flush + lease renewal")
-    _row("--rotate  <iface>   Auto-rotate MAC every N seconds (Ctrl+C to stop)")
-    _row("--burn    <iface>   Change MAC, auto-restore after N seconds")
+    _row("--rotate  <iface>   Auto-rotate MAC every -n seconds (Ctrl+C to stop)")
+    _row("--burn    <iface>   Change MAC, auto-restore after -t seconds")
     _row("--restore <iface>   Restore hardware/saved original MAC")
-    _row("--schedule          Set a cron-style rotation schedule")
     _row("--monitor <iface>   Live MAC monitor — alert on external changes")
 
     _head("ANALYSIS & INTELLIGENCE")
@@ -91,11 +90,12 @@ def show_help() -> None:
     _row("--profile list            List all saved profiles")
 
     _head("HISTORY & EXPORT")
-    _row("--history              Full MAC change history (last 100)")
+    _row("--history              Full MAC change history (last 50)")
     _row("--history <iface>      History for one interface")
-    _row("--history --clear      Delete entire history")
+    _row("--history clear        Delete entire history")
     _row("--export json          Export history to JSON file")
     _row("--export csv           Export history to CSV file")
+    _row("--export html          Export history as a page")
 
     _head("OPTIONS")
     _row("-i, --interface   <name>     Target network interface")
@@ -106,6 +106,8 @@ def show_help() -> None:
     _row("-n, --interval    <secs>    Rotation interval (default 60)")
     _row("-t, --timer       <secs>    Burn restore timer (default 300)")
     _row("    --force                 Force change even on problematic drivers")
+    _row("    --dry-run               Show the change without making it")
+    _row("    --permanent   <name>    Show the built-in address of the card")
     _row("    --no-confirm            Skip all confirmation prompts")
     _row("    --verbose               Debug output to stderr")
     _row("    --version               Show version and exit")

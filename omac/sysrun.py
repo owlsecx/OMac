@@ -11,7 +11,11 @@ def _run(cmd: List[str], **kwargs) -> subprocess.CompletedProcess:
     kwargs.setdefault("capture_output", True)
     kwargs.setdefault("text", True)
     kwargs.setdefault("check", False)
-    return subprocess.run(cmd, **kwargs)
+    kwargs.setdefault("start_new_session", True)    # Ctrl+C must not cut a change in the middle
+    try:
+        return subprocess.run(cmd, **kwargs)
+    except FileNotFoundError:       # like a shell: status 127
+        return subprocess.CompletedProcess(cmd, 127, "", f"{cmd[0]}: not installed")
 
 
 

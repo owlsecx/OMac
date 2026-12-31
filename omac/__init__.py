@@ -5,7 +5,7 @@
 # applies random / vendor-locked / custom / ghost MACs with rollback, profiles
 # and history. Interactive menu TUI plus a full non-interactive CLI.
 
-__version__  = "1.0"
+__version__  = "2.0.0"
 __author__   = "khaled.s.haddad"
 __website__  = "owlsec.org"
 __codename__ = "Spectre"

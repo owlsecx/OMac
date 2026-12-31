@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 import random
@@ -180,6 +181,7 @@ class NetworkEngine:
 
     # ── change methods ────────────────────────────────────────────────────────
     def _m_ip(self, iface: str, mac: str, _info: InterfaceInfo) -> Tuple[bool, str]:
+        svc: dict = {}
         try:
             svc = self._suppress_services(iface)
             for cmd in [
@@ -197,6 +199,9 @@ class NetworkEngine:
             return cur == mac.lower(), cur or ""
         except Exception as e:
             self.log.debug(f"ip method: {e}")
+            # never leave the card down and without its services
+            _run(["ip", "link", "set", iface, "up"])
+            self._restore_services(iface, svc)
             return False, self.get_mac(iface) or ""
 
     def _m_ifconfig(self, iface: str, mac: str, _info: InterfaceInfo) -> Tuple[bool, str]:
@@ -207,6 +212,7 @@ class NetworkEngine:
             time.sleep(0.4)
             r = _run(["ifconfig", iface, "hw", "ether", mac])
             if r.returncode != 0:
+                _run(["ifconfig", iface, "up"])
                 return False, self.get_mac(iface) or ""
             time.sleep(0.4)
             _run(["ifconfig", iface, "up"])
@@ -276,6 +282,9 @@ class NetworkEngine:
         if not validate_mac(mac):
             alert(f"Invalid MAC address: {mac!r}", "HIGH")
             return False, ""
+        if int(mac[:2], 16) & 1:
+            alert(f"{mac} is a group address; no card can have it (the first byte must be even).", "HIGH")
+            return False, self.get_mac(iface) or ""
         info = self._build_info(iface)
         if not info.supports_spoof and not force:
             alert(f"Driver '{info.driver}' may not support MAC changes. Use --force to try anyway.", "MED")
@@ -336,7 +345,10 @@ class NetworkEngine:
                         "vendor": m.group(3).strip() or lookup_oui(m.group(2)),
                     })
         elif _cmd_exists("nmap"):
-            r = _run(["nmap", "-sn", "--send-eth", "-e", iface, "192.168.1.0/24"])
+            m = re.search(r"inet\s+(\d+\.\d+\.\d+\.\d+/\d+)", _run(["ip", "-4", "addr", "show", "dev", iface]).stdout)
+            if not m:
+                return results
+            r = _run(["nmap", "-sn", "--send-eth", "-e", iface, str(ipaddress.ip_network(m.group(1), strict=False))])
             ip = mac = ""
             for ln in r.stdout.splitlines():
                 im = re.search(r"(\d+\.\d+\.\d+\.\d+)", ln)
